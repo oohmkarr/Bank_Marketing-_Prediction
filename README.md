@@ -32,7 +32,6 @@ flowchart TD
     F --> G2["Tuned Model: XGBoost + Optuna"]
     G1 --> H["Evaluation: PR-AUC, ROC-AUC, KS, F1"]
     G2 --> H
-    H --> I["Probability Reliability: Calibration Curve"]
     I --> J["Business Targeting: Decile Lift & Gain"]
     J --> K["Explainability: SHAP Feature Impact"]
 ```
