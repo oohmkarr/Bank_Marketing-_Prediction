@@ -1,50 +1,130 @@
-Bank Term-Deposit Subscription Prediction (Pre-Call)
+# 🏦 Bank Term-Deposit Subscription Prediction
 
-An end-to-end machine learning project that predicts whether a retail banking customer will subscribe to a term deposit using strictly pre-call information. Built to help call-center teams prioritize high-propensity leads under severe class imbalance (11.27% positive rate) while guarding against data leakage and temporal drift.
+![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python&logoColor=white)
+![Jupyter](https://img.shields.io/badge/Jupyter-Notebook-orange?logo=jupyter&logoColor=white)
+![XGBoost](https://img.shields.io/badge/Model-XGBoost-green)
+![Optuna](https://img.shields.io/badge/Tuning-Optuna-blueviolet)
+![SHAP](https://img.shields.io/badge/Explainability-SHAP-red)
 
-Business Objective
-Instead of dialing the entire customer base indiscriminately, this model estimates each customer's probability of subscribing before the call is placed. This allows sales and outreach teams to rank leads, focus call capacity on likely subscribers, and improve conversion efficiency.
+An end-to-end machine learning classification pipeline built to predict whether a bank client will subscribe to a **term deposit** based on marketing campaign data. Designed for real-world deployment on a heavily imbalanced **~41,000-row dataset (89:11 split)**, this project prioritizes **data leakage prevention**, **multicollinearity filtering**, **cost-sensitive imbalance handling**, and **business-aligned evaluation**.
 
-Dataset
-Source: UCI Bank Marketing Dataset
-Size: 41,176 unique customer records (after deduplication) across 21 raw variables
-Target Variable: Binary term-deposit subscription (yes is 11.27%, no is 88.73%)
+---
 
-Methodology and Pipeline
-Strict Pre-Call Boundary (Leakage Prevention): Removed post-call features (such as duration, which is only known after a call ends) to ensure zero hindsight bias.
-Data Cleaning and Feature Handling: Deduplicated records, grouped high-missingness nulls into an unknown category, and filtered multicollinear features using Variance Inflation Factor (VIF) before feature engineering, encoding, and scaling.
-Evaluation Strategy: Evaluated models on both a random split and a chronological (temporal) split using cross-validation-selected decision thresholds to test real-world generalization.
-Metrics Focus: Prioritized Precision-Recall AUC (PR-AUC), Recall, Precision, F1-score, and Brier score alongside ROC-AUC, since ROC-AUC can look overly optimistic under heavy class imbalance.
-Models Compared: Baseline Logistic Regression, Tuned Logistic Regression, and Optuna-tuned XGBoost Classifier.
+## 📌 Problem Statement
 
-Model Performance
+Marketing teams incur significant operational costs calling customers who are unlikely to subscribe to term deposits. Because only **~11%** of contacted clients convert, standard accuracy is misleading—a naive model predicting "No" for everyone achieves 89% accuracy while capturing zero subscribers.
 
-Random Test Split
+This project builds an interpretable, high-recall-tuned **XGBoost** classifier optimized with **Optuna** to identify likely subscribers **before** a call takes place.
 
-Baseline Logistic Regression: 0.7962 ROC-AUC, 0.4621 PR-AUC (default baseline)
+---
 
-Tuned Logistic Regression: 0.7961 ROC-AUC, 0.4622 PR-AUC (hyperparameter-tuned)
+## 🔄 End-to-End Pipeline
 
-Optuna-tuned XGBoost: 0.8116 ROC-AUC, 0.4902 PR-AUC, 0.0758 Brier score (best random-split performance; 0.438 PR-AUC reported in the presentation walkthrough)
+```mermaid
+flowchart TD
+    A["Raw Banking Dataset (~41,000 Rows)"] --> B["Data Cleaning & Deduplication"]
+    B --> C["Leakage Removal: Drop Call Duration"]
+    C --> D["Imputation: Group High-Missingness into 'Unknown'"]
+    D --> E["Feature Selection: Drop High VIF Features"]
+    E --> F["Imbalance Strategy: Class Weights & Threshold Tuning"]
+    F --> G1["Baseline: Logistic Regression"]
+    F --> G2["Tuned Model: XGBoost + Optuna"]
+    G1 --> H["Evaluation: PR-AUC, ROC-AUC, KS, F1, Lift"]
+    G2 --> H
+    H --> I["Explainability: SHAP Feature Impact"]
+```
 
-Threshold-Tuned XGBoost: At a cross-validated decision threshold of 0.0870, the model achieved 70.16% recall, 32.47% precision, and a 0.4439 F1-score.
+---
 
-Chronological (Temporal) Split
+## 🧹 Key Data Engineering Decisions
 
-Tuned Logistic Regression: 0.6735 ROC-AUC, 0.5245 PR-AUC
+* **Preventing Data Leakage (`duration` Removed):** The `duration` feature (length of the last contact call) is only known *after* a call ends and heavily signals subscription interest. Dropping it ensures the model makes realistic **pre-call predictions**.
+* **Handling Missingness & Duplicates:** Duplicate records were removed, and high-missingness columns were grouped into an explicit **`"unknown"`** category to preserve behavioral signal instead of distorting distributions via forced imputation.
+* **Multicollinearity Filtering (VIF):** Features exhibiting severe multicollinearity were identified using the **Variance Inflation Factor (VIF)** and dropped to stabilize coefficients and improve generalization.
+* **Class Imbalance Without SMOTE:** Rather than generating synthetic minority samples (which risks synthetic data leakage), the **89:11 class imbalance** was handled directly via **class weight adjustments (`scale_pos_weight`)** and **probability threshold tuning**.
 
-Optuna-tuned XGBoost: 0.5752 ROC-AUC, 0.4091 PR-AUC
+---
 
-Key Takeaways
+## 🛠️ Models Implemented
 
-Strong Random-Split Ranking: Optuna-tuned XGBoost delivered the best overall discrimination and calibration on the random split, capturing over 70% of true subscribers at an optimized threshold.
+| Model | Role | Highlights |
+| :--- | :--- | :--- |
+| **Logistic Regression** | Baseline | Fast, interpretable linear benchmark |
+| **XGBoost (Optuna-Tuned)** | Final Model | Captures non-linear interactions with hyperparameter optimization and `scale_pos_weight` |
 
-Temporal Drift Matters: On the chronological split, tuned Logistic Regression outperformed XGBoost by 0.1154 PR-AUC. Simpler regularized linear models can generalize more stably across shifting macroeconomic or campaign conditions.
+---
 
-Production Readiness: Real-world deployment requires periodic retraining, adaptive threshold tuning, and continuous monitoring for data and concept drift rather than relying solely on random-split metrics.
+## 📊 Model Evaluation Framework
 
-Tech Stack
-Language: Python
-Data Processing and Stats: Pandas, NumPy, Statsmodels (VIF)
-Modeling and Tuning: Scikit-learn, XGBoost, Optuna
-Evaluation: PR-AUC, ROC-AUC, Brier Score, F1-Score, Cross-Validation Threshold Tuning
+Because **accuracy is misleading** on an 89:11 split, models are evaluated on ranking power, minority-class recall, and business lift:
+
+| Metric | Why It Matters |
+| :--- | :--- |
+| **PR-AUC (Precision-Recall Curve)** | Focuses strictly on the minority class (11% subscribers) |
+| **ROC-AUC** | Measures overall class separability across thresholds |
+| **KS Statistic** | Quantifies maximum separation between subscriber and non-subscriber distributions |
+| **Precision / Recall / F1-Score** | Balances missed subscribers vs. wasted outreach calls after threshold tuning |
+| **Decile Lift & Gain** | Shows how many subscribers are captured in the top-ranked outreach segments |
+
+*(Optional: Insert your exact test-set scores from your notebook here.)*
+
+| Model | Precision | Recall | F1-Score | ROC-AUC | PR-AUC | KS Statistic |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Logistic Regression | — | — | — | — | — | — |
+| **XGBoost (Optuna)** | — | — | — | — | — | — |
+
+---
+
+## 🔑 Key Takeaways
+
+* **Leakage Prevention First:** Removing post-call `duration` transforms the model from an academic exercise into a usable pre-call targeting tool.
+* **Class Weights > Synthetic Sampling:** Using `scale_pos_weight` and threshold tuning preserves true data distributions without introducing synthetic leakage from SMOTE.
+* **Threshold Tuning Drives Business Value:** Adjusting the decision threshold lets the bank dial in the exact trade-off between **recall** (capturing more term-deposit sign-ups) and **precision** (limiting wasted agent calls).
+* **Transparent Decisions with SHAP:** Using **SHAP** reveals both the direction and magnitude of each feature's contribution, making predictions actionable for marketing teams.
+
+---
+
+## 📂 Repository Structure
+
+```text
+bank-term-deposit-prediction/
+├── data/                  # Raw / processed dataset reference
+├── notebooks/             # EDA, VIF filtering, Optuna tuning, and evaluation notebooks
+├── images/                # PR/ROC curves, KS plot, and SHAP summary plots
+├── requirements.txt       # Python dependencies
+└── README.md              # Project documentation
+```
+
+---
+
+## 🚀 Getting Started
+
+```bash
+# 1. Clone the repository
+git clone [https://github.com/your-username/bank-term-deposit-prediction.git](https://github.com/your-username/bank-term-deposit-prediction.git)
+cd bank-term-deposit-prediction
+
+# 2. Install dependencies
+pip install -r requirements.txt
+
+# 3. Launch Jupyter Notebook
+jupyter notebook
+```
+
+---
+
+## 🧰 Tech Stack
+
+* **Language:** Python 3.10+
+* **Data Manipulation:** Pandas, NumPy
+* **Modelling & Tuning:** Scikit-learn, XGBoost, Optuna
+* **Explainability:** SHAP
+* **Visualisation:** Matplotlib, Seaborn
+
+---
+
+## 👤 Author
+
+**Omkar Shirsat**  
+M.Sc. Big Data Analytics | St. Xavier's College, Mumbai  
+[LinkedIn](https://linkedin.com/in/your-profile) • [GitHub](https://github.com/your-username)
