@@ -106,19 +106,6 @@ Models were evaluated across **two validation strategies** (`n = 8,220` test row
 
 ---
 
-## 📂 Repository Structure
-
-```text
-bank-term-deposit-prediction/
-├── data/                  # Raw / processed dataset reference
-├── notebooks/             # EDA, VIF filtering, Optuna tuning, and evaluation notebooks
-├── images/                # PR/ROC curves, KS plot, calibration curve, decile lift/gain & SHAP plots
-├── requirements.txt       # Python dependencies
-└── README.md              # Project documentation
-```
-
----
-
 ## 🚀 Getting Started
 
 ```bash
@@ -139,7 +126,7 @@ jupyter notebook
 
 * **Language:** Python 3.10+
 * **Data Manipulation:** Pandas, NumPy
-* **Modelling & Tuning:** Scikit-learn, XGBoost, Optuna
+* **Modelling & Tuning:** Scikit-learn, XGBoost, Optuna,GridSearch CV
 * **Calibration & Business Metrics:** Scikit-learn (`calibration_curve`), Decile Lift & Gain
 * **Explainability:** SHAP
 * **Visualisation:** Matplotlib, Seaborn
